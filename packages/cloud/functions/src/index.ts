@@ -6,6 +6,8 @@ import { handleEscrowError, validateEscrowInput } from './key-escrow-errors';
 import * as openpgp from 'openpgp';
 import { randomBytes } from 'crypto';
 
+const AES_GCM_ALGORITHM = 'AES-GCM';
+
 admin.initializeApp();
 const db = admin.firestore();
 
@@ -285,9 +287,9 @@ async function handleSeal(req: functions.https.Request, res: functions.Response,
       keyBytes = randomBytes(32);
       await keyRef.create({ projectId: authed.projectId, key: keyBytes.toString('base64'), alg: 'aes-gcm-256', createdAt: admin.firestore.FieldValue.serverTimestamp() });
     }
-    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    const key = await crypto.subtle.importKey('raw', keyBytes, { name: AES_GCM_ALGORITHM }, false, ['encrypt', 'decrypt']);
     const iv = randomBytes(12);
-    const ciphertext = Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, payload));
+    const ciphertext = Buffer.from(await crypto.subtle.encrypt({ name: AES_GCM_ALGORITHM, iv }, key, payload));
     await recordUsage(authed.projectId, 'cloud_call', 1);
     return res.json({ ciphertext: ciphertext.toString('base64'), meta: { version: 1, iv: iv.toString('base64') }, kref });
   }
@@ -296,11 +298,11 @@ async function handleSeal(req: functions.https.Request, res: functions.Response,
     const snap = await db.collection('sealKeys').doc(body.kref).get();
     const stored = snap.data();
     if (!stored || stored.projectId !== authed.projectId) throw new functions.https.HttpsError('not-found', 'key reference not found');
-    const key = await crypto.subtle.importKey('raw', Buffer.from(stored.key, 'base64'), { name: 'AES-GCM' }, false, ['decrypt']);
+    const key = await crypto.subtle.importKey('raw', Buffer.from(stored.key, 'base64'), { name: AES_GCM_ALGORITHM }, false, ['decrypt']);
     const ciphertext = Buffer.from(body.ciphertext, 'base64');
     const meta = body.meta || {};
     if (meta.version !== 1 || !validBase64(meta.iv) || Buffer.from(meta.iv, 'base64').length !== 12) throw new functions.https.HttpsError('invalid-argument', 'meta.version and a 12-byte base64 iv are required');
-    const plaintext = Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(meta.iv, 'base64') }, key, ciphertext));
+    const plaintext = Buffer.from(await crypto.subtle.decrypt({ name: AES_GCM_ALGORITHM, iv: Buffer.from(meta.iv, 'base64') }, key, ciphertext));
     await recordUsage(authed.projectId, 'cloud_call', 1);
     return res.json({ payload: plaintext.toString('base64') });
   }
@@ -311,9 +313,9 @@ async function handleSeal(req: functions.https.Request, res: functions.Response,
     const linkId = db.collection('sealLinks').doc().id;
     const kref = db.collection('sealKeys').doc().id;
     const keyBytes = randomBytes(32);
-    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt']);
+    const key = await crypto.subtle.importKey('raw', keyBytes, { name: AES_GCM_ALGORITHM }, false, ['encrypt']);
     const iv = randomBytes(12);
-    const ciphertext = Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, payload));
+    const ciphertext = Buffer.from(await crypto.subtle.encrypt({ name: AES_GCM_ALGORITHM, iv }, key, payload));
     const batch = db.batch();
     batch.create(db.collection('sealKeys').doc(kref), { projectId: authed.projectId, key: keyBytes.toString('base64'), alg: 'aes-gcm-256', createdAt: admin.firestore.FieldValue.serverTimestamp() });
     batch.create(db.collection('sealLinks').doc(linkId), { projectId: authed.projectId, kref, ciphertext: ciphertext.toString('base64'), iv: iv.toString('base64'), expiresAt: admin.firestore.Timestamp.fromDate(expiresAt), maxOpens: Number.isInteger(body.maxOpens) && body.maxOpens > 0 ? body.maxOpens : null, opens: 0, revoked: false });
@@ -444,8 +446,8 @@ export const api = functions.https.onRequest(async (req, res) => {
         });
         if (!result) return res.status(404).json({ error: 'link unavailable' });
         const keySnap = await db.collection('sealKeys').doc(result.kref).get();
-        const key = await crypto.subtle.importKey('raw', Buffer.from(keySnap.data()!.key, 'base64'), { name: 'AES-GCM' }, false, ['decrypt']);
-        const payload = Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(result.iv, 'base64') }, key, Buffer.from(result.ciphertext, 'base64')));
+        const key = await crypto.subtle.importKey('raw', Buffer.from(keySnap.data()!.key, 'base64'), { name: AES_GCM_ALGORITHM }, false, ['decrypt']);
+        const payload = Buffer.from(await crypto.subtle.decrypt({ name: AES_GCM_ALGORITHM, iv: Buffer.from(result.iv, 'base64') }, key, Buffer.from(result.ciphertext, 'base64')));
         return res.json({ payload: payload.toString('base64') });
       }
 
