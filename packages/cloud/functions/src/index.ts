@@ -3,7 +3,7 @@ import * as admin from 'firebase-admin';
 import jwt from 'jsonwebtoken';
 import cors from 'cors';
 import { handleEscrowError, validateEscrowInput } from './key-escrow-errors';
-import type { ConsentRecord } from './consent-record';
+import type { ConsentRecord, ConsentRecordInput } from './consent-record';
 import * as openpgp from 'openpgp';
 import { randomBytes } from 'crypto';
 
@@ -359,9 +359,21 @@ async function handleAudit(req: functions.https.Request, res: functions.Response
 
 async function handleConsent(req: functions.https.Request, res: functions.Response, authed: Authed) {
   if (req.method === 'POST') {
-    const { subjectId, type, granted, method } = req.body || {};
+    const { subjectId, type, granted, method } = (req.body || {}) as Partial<ConsentRecordInput>;
+    if (typeof subjectId !== 'string' || !subjectId || typeof type !== 'string' || !type || typeof granted !== 'boolean') {
+      return res.status(400).json({ error: 'subjectId, type and granted are required' });
+    }
     const id = db.collection('consent').doc().id;
-    const rec: ConsentRecord = { subjectId, type, granted, method, ts: Date.now(), sig: 'SIGN_PLACEHOLDER', projectId: authed.projectId };
+    const rec: ConsentRecord = {
+      subjectId,
+      type,
+      granted,
+      // Firestore rejects undefined fields, so only store method when it was sent.
+      ...(typeof method === 'string' ? { method } : {}),
+      ts: Date.now(),
+      sig: 'SIGN_PLACEHOLDER',
+      projectId: authed.projectId,
+    };
     await db.collection('consent').doc(subjectId).collection('records').doc(id).set(rec);
     await recordUsage(authed.projectId, 'cloud_call', 1);
     return res.json({ id, sig: rec.sig });
