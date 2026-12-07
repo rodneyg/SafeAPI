@@ -82,7 +82,22 @@ export async function decryptJsonAesGcm(encrypted: Uint8Array, key: CryptoKey) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-// Wrap/unwrap AES key using recipient PGP
+/**
+ * Encrypt an AES document key for one recipient using their armored OpenPGP public key.
+ *
+ * Call this in the trusted client that already holds the document key. The recipient can
+ * later recover the key with `unwrapKeyWithPGP`; the key broker only stores or relays the
+ * returned armored ciphertext and never receives the plaintext key or a private key.
+ *
+ * @param aesKey The document AES key to wrap. It must be exportable by WebCrypto.
+ * @param recipientPublicKeyArmored The recipient's armored OpenPGP public key.
+ * @returns The encrypted document key as an armored OpenPGP message.
+ * @example
+ * ```ts
+ * const wrappedKey = await wrapKeyWithPGP(documentKey, recipientPublicKeyArmored);
+ * await shareCore.grant({ collection, id, recipients: [{ userId, wrappedKey }] });
+ * ```
+ */
 export async function wrapKeyWithPGP(aesKey: CryptoKey, recipientPublicKeyArmored: string) {
   const raw = new Uint8Array(await crypto.subtle.exportKey('raw', aesKey));
   const publicKey = await openpgp.readKey({ armoredKey: recipientPublicKeyArmored });
@@ -116,7 +131,24 @@ export async function wrapKeyForRecipients(
   })));
 }
 
-/** Re-wrap a recipient-held key for additional users without exposing it to the broker. */
+/**
+ * Re-wrap a recipient-held document key for additional users.
+ *
+ * This client-side operation unwraps the existing message with the current recipient's
+ * private key, then wraps the same AES key separately for each new recipient. The broker
+ * does not receive the private key or plaintext AES key.
+ *
+ * @param existingWrappedKey Armored OpenPGP ciphertext for the existing recipient.
+ * @param currentRecipientPrivateKeyArmored The current recipient's armored private key.
+ * @param recipients Users and armored public keys that should receive the re-wrapped key.
+ * @returns One `{ userId, wrappedKey }` grant per recipient, in input order.
+ * @example
+ * ```ts
+ * const grants = await reWrapKeyForRecipients(existingWrappedKey, myPrivateKey, [
+ *   { userId: 'user-2', publicKeyArmored: recipientPublicKey },
+ * ]);
+ * ```
+ */
 export async function reWrapKeyForRecipients(
   existingWrappedKey: string,
   currentRecipientPrivateKeyArmored: string,
