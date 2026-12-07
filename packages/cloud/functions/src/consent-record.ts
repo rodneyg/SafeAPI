@@ -21,3 +21,14 @@ export interface ConsentRecord {
   /** Project that wrote the record. */
   projectId: string;
 }
+
+/**
+ * Body of POST /v1/consent. Keep this in sync with ConsentRecordInput in
+ * packages/sdk/src/types.ts.
+ */
+export interface ConsentRecordInput {
+  subjectId: string;
+  type: string;
+  granted: boolean;
+  method?: string;
+}

@@ -31,3 +31,17 @@ export interface ConsentRecord {
   projectId: string;
 }
 
+/** Body of POST /v1/consent: the fields a client supplies for a new consent record. */
+export interface ConsentRecordInput {
+  subjectId: string;
+  type: string;
+  granted: boolean;
+  method?: string;
+}
+
+/** Response of POST /v1/consent. */
+export interface ConsentRecordReceipt {
+  id: string;
+  sig: string;
+}
+
