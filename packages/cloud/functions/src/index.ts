@@ -134,6 +134,17 @@ async function handleKeys(req: functions.https.Request, res: functions.Response,
   return res.status(404).json({ error: 'not found' });
 }
 
+/**
+ * Handles project-scoped document-key broker requests.
+ *
+ * The broker stores and returns recipient-wrapped keys as ciphertext. It never
+ * receives or unwraps the plaintext AES document key.
+ *
+ * @param req Firebase HTTPS request containing the broker route, method, and payload.
+ * @param res Firebase HTTPS response used to return the route result or error.
+ * @param authed Authenticated project context used to scope key access and usage.
+ * @returns A promise that resolves after the response has been sent.
+ */
 async function handleBroker(req: functions.https.Request, res: functions.Response, authed: Authed) {
   const body = req.body || {};
   if (req.path.endsWith('/doc-key') && req.method === 'POST') {
