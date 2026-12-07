@@ -24,6 +24,13 @@ describe('key escrow error responses', () => {
     expect(JSON.stringify(res.json.mock.calls)).not.toContain('secret data');
   });
 
+  it.each([['unavailable'], ['deadline-exceeded'], ['14'], ['4']])('describes recovery outages separately for %s', (code) => {
+    const res = responseMock();
+    handleEscrowError(res as never, { code }, 'recover');
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({ error: 'escrow_recovery_unavailable', message: 'Key escrow recovery is temporarily unavailable; please retry' });
+  });
+
   it('identifies recovery failures separately', () => {
     const res = responseMock();
     handleEscrowError(res as never, { code: 'internal' }, 'recover');

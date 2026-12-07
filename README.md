@@ -117,5 +117,6 @@ Pull requests follow the PR standard (rules/PR_STANDARD_RULE.md in agent-queue).
 <!-- WHATS-NEW:START -->
 - 2026-12-07 feat(cloud): type consent records in the backend consent log
 - 2026-12-06 refactor(cloud): use AES-GCM algorithm constant
+- 2026-12-06 fix(cloud): clarify key escrow recovery outage errors
 - 2026-12-04 ci(pr-standard): adopt the shared PR standard and README blocks
 <!-- WHATS-NEW:END -->
