@@ -48,15 +48,15 @@ export async function verifyBytes(data: Uint8Array, signature: string, publicKey
 }
 
 export async function encryptBytesAesGcm(data: Uint8Array, key?: CryptoKey) {
-  const cryptoKey = key || await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  const cryptoKey = key || await crypto.subtle.generateKey({ name: AES_GCM_ALGORITHM, length: 256 }, true, ['encrypt', 'decrypt']);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const input = Uint8Array.from(data);
-  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, input));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: AES_GCM_ALGORITHM, iv }, cryptoKey, input));
   return { ciphertext, key: cryptoKey, iv };
 }
 
 export async function decryptBytesAesGcm(ciphertext: Uint8Array, key: CryptoKey, iv: Uint8Array) {
-  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Uint8Array.from(iv) }, key, Uint8Array.from(ciphertext)));
+  return new Uint8Array(await crypto.subtle.decrypt({ name: AES_GCM_ALGORITHM, iv: Uint8Array.from(iv) }, key, Uint8Array.from(ciphertext)));
 }
 
 // AES-GCM JSON encrypt/decrypt (UTF-8 JSON)
