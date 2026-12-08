@@ -27,8 +27,13 @@ export function handleEscrowError(res: any, error: unknown, operation: EscrowOpe
       message: isStore ? 'Insufficient permissions to store the encrypted key in escrow' : 'Insufficient permissions to retrieve the encrypted key from escrow'
     });
   }
-  if (code === 'deadline-exceeded' || code === 'unavailable') {
-    return res.status(503).json({ error: 'escrow_storage_unavailable', message: 'Key escrow storage is temporarily unavailable; please retry' });
+  if (code === 'deadline-exceeded' || code === 'unavailable' || code === '4' || code === '14') {
+    return res.status(503).json({
+      error: isStore ? 'escrow_storage_unavailable' : 'escrow_recovery_unavailable',
+      message: isStore
+        ? 'Key escrow storage is temporarily unavailable; please retry'
+        : 'Key escrow recovery is temporarily unavailable; please retry'
+    });
   }
   if (isStore && (code === 'resource-exhausted' || message.includes('document too large') || message.includes('maximum size'))) {
     return res.status(413).json({ error: 'escrow_key_too_large', message: 'Encrypted private key exceeds the maximum storage size' });
